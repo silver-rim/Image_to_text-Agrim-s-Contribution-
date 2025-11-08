@@ -1,3 +1,5 @@
+import os
+import pandas as pd
 import requests
 from PIL import Image
 # It's good practice to handle potential import errors
@@ -75,30 +77,35 @@ class TrOCRInference:
 
 if __name__ == '__main__':
     try:
-        # --- Stage 0: Initialize Model ---
-        # This happens only once when the script starts.
         print("--- Starting OCR Process ---")
         ocr_engine = TrOCRInference()
 
-        # Using the original, reliable URL for testing
-        sample_image_url = r"D:\Python\Image_to_text\image.png"
-
+        # --- Configuration for Dataset ---
+        CROPPED_DIR = 'cropped/Test'  # Directory containing cropped images
+        # Get a list of all image files in the directory
+        image_files = [f for f in os.listdir(CROPPED_DIR) if f.endswith(('.png', '.jpg', '.jpeg'))]
         
-        # You can switch to a local file by changing the line below:
-        # target_image = 'path/to/your/image.png' 
-        target_image = sample_image_url
+        results = []
 
-        # --- Perform OCR ---
-        recognized_text = ocr_engine.process_image(target_image)
+        # --- Perform OCR on each image ---
+        for image_file in image_files:
+            image_path = os.path.join(CROPPED_DIR, image_file)
+            recognized_text = ocr_engine.process_image(image_path)
+            
+            if recognized_text is not None:
+                results.append({'filename': image_file, 'recognized_text': recognized_text})
+                print(f"✅ Decoded Text for {image_file}: {recognized_text}")
+            else:
+                results.append({'filename': image_file, 'recognized_text': 'Error'}) 
+                print(f"--- OCR process failed for {image_file}. ---")
 
-        # --- Final Output ---
-        if recognized_text is not None:
-            print("\n" + "="*30)
-            print(f"✅ Decoded Text: {recognized_text}")
-            print("="*30)
-        else:
-            print("\n--- OCR process failed. See error messages above. ---")
+        # --- Save Results to a Text File ---
+        output_file = 'Cropped_inference.txt'
+        with open(output_file, 'w') as f:
+            for result in results:
+                f.write(f"{result['filename']}: {result['recognized_text']}\n")
+        
+        print(f"\n--- All inferences saved to {output_file} ---")
 
     except Exception as e:
-        # This will catch the error from __init__ if model loading fails.
         print(f"\nA critical error occurred during script execution: {e}")
